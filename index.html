@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe🎮</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --surface-color: #1c1c1c;
+            --text-primary: #cccccc;
+            --text-secondary: #a3a3a3;
+            --neon-x: #cccccc;
+            --neon-o: #808080;
+            --glow-x: 0 0 15px rgba(204, 204, 204, 0.4);
+            --glow-o: 0 0 15px rgba(128, 128, 128, 0.4);
+            --border-radius: 16px;
+            --accent-color: #cccccc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* justify-content: center;  Removed to allow margin: auto to handle vertical centering */
+            padding: 20px;
+            overflow-x: hidden; /* Prevent horizontal scroll, allow vertical */
+        }
+
+        /* --- Transitions --- */
+        .fade-element {
+            transition: opacity 0.4s ease-in-out, transform 0.4s ease;
+            opacity: 1;
+        }
+
+        .fade-out {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* --- Start Screen --- */
+        #start-screen {
+            background: var(--surface-color);
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 30px rgba(204, 204, 204, 0.05);
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid #333;
+            z-index: 10;
+            margin: auto; /* Vertically centers the screen */
+        }
+
+        h1 {
+            margin-bottom: 1.5rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-primary);
+            text-shadow: 0 0 10px rgba(204, 204, 204, 0.3);
+        }
+
+        /* Mode Selector Styles */
+        .mode-selector {
+            display: flex;
+            background: #000;
+            padding: 5px;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            border: 1px solid #333;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .mode-btn.active {
+            background: var(--text-primary);
+            color: var(--bg-color);
+            box-shadow: 0 2px 10px rgba(204, 204, 204, 0.2);
+            transform: scale(1.02);
+        }
+
+        .input-group {
+            margin-bottom: 1rem;
+            text-align: left;
+            transition: all 0.3s ease;
+            max-height: 100px;
+            opacity: 1;
+            overflow: hidden;
+        }
+        
+        .input-group.collapsed {
+            max-height: 0;
+            opacity: 0;
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background: #000;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(204, 204, 204, 0.1);
+        }
+
+        .btn-primary {
+            background: var(--text-primary);
+            color: var(--bg-color);
+            border: none;
+            padding: 14px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 1rem;
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        /* --- Game Screen --- */
+        #game-screen {
+            display: none; /* Logic handles display, opacity handles fade */
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 500px;
+            opacity: 0; /* Start hidden for fade in */
+            margin: auto; /* Vertically centers the screen */
+        }
+
+        /* Close Button Styles */
+        /* Removed .game-header as it's no longer needed for alignment */
+        
+        .btn-close {
+            position: fixed; /* Fixed to the viewport */
+            top: 20px;
+            left: 20px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 2rem;
+            cursor: pointer;
+            padding: 10px; /* Increased padding for easier touch */
+            line-height: 1;
+            transition: color 0.2s, transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000; /* Ensure it stays on top */
+        }
+
+        .btn-close:hover {
+            color: var(--text-primary);
+            transform: rotate(90deg);
+        }
+
+        .scoreboard {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            background: var(--surface-color);
+            padding: 1rem;
+            border-radius: var(--border-radius);
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            border: 1px solid #333;
+            transition: all 0.3s ease;
+        }
+
+        .player-score {
+            text-align: center;
+            position: relative;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            transition: background 0.3s, transform 0.3s;
+            flex: 1;
+        }
+
+        .player-score.active {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid #444;
+            transform: scale(1.05);
+        }
+
+        .player-score h3 {
+            font-size: 0.85rem;
+            margin-bottom: 0.25rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .player-score span {
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+
+        .score-x span { color: var(--neon-x); text-shadow: var(--glow-x); }
+        .score-o span { color: var(--neon-o); text-shadow: var(--glow-o); }
+
+        /* The Board */
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+            background: #2a2a2a;
+            padding: 10px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            margin-bottom: 2rem;
+            width: 100%; 
+            max-width: 400px; 
+            aspect-ratio: 1 / 1;
+            transition: filter 0.3s;
+        }
+        
+        /* Dim board when CPU is thinking */
+        .game-board.thinking {
+            filter: grayscale(0.5) brightness(0.8);
+            cursor: wait;
+        }
+
+        .cell {
+            background: var(--bg-color);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(2rem, 10vw, 4rem);
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            user-select: none;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .cell:hover {
+            background: #111;
+        }
+        
+        .cell:active {
+            transform: scale(0.98);
+        }
+        
+        /* Winning Cell Animation */
+        .cell.winner-highlight {
+            background-color: rgba(255, 255, 255, 0.15);
+            box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.1);
+            transition: background-color 0.5s ease;
+        }
+
+        .cell span {
+            display: inline-block;
+            animation: popInMark 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popInMark {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .cell.x span { color: var(--neon-x); text-shadow: var(--glow-x); }
+        .cell.o span { color: var(--neon-o); text-shadow: var(--glow-o); }
+
+        /* --- Modal --- */
+        #result-modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            backdrop-filter: blur(8px);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        #result-modal.show {
+            opacity: 1;
+        }
+
+        .modal-content {
+            background: var(--surface-color);
+            padding: 2.5rem;
+            border-radius: var(--border-radius);
+            text-align: center;
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid #444;
+            width: 90%;
+            max-width: 350px;
+            box-shadow: 0 0 40px rgba(204, 204, 204, 0.1);
+        }
+        
+        #result-modal.show .modal-content {
+            transform: scale(1);
+        }
+
+        .winner-text {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+        }
+
+        .btn-restart {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid #444;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        
+        .btn-restart:hover {
+            border-color: var(--text-primary);
+            color: var(--text-primary);
+        }
+
+        .turn-indicator {
+            margin-top: -1rem;
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            min-height: 1.2em; /* Prevent layout shift */
+        }
+
+        footer {
+            /* Position changed from absolute to static flow */
+            width: 100%;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            opacity: 0.5;
+            pointer-events: none;
+            padding: 1rem 0;
+            margin-top: 1rem; /* Ensures spacing from game board */
+            flex-shrink: 0;   /* Prevents footer from squishing */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="fade-element">
+        <h1>Tic Tac Toe🎮</h1>
+
+        <div class="mode-selector">
+            <button class="mode-btn active" id="btn-pvp" onclick="setMode('PvP')">Vs Player</button>
+            <button class="mode-btn" id="btn-pvc" onclick="setMode('PvC')">Vs Computer</button>
+        </div>
+
+        <div class="input-group">
+            <label for="playerX">Player X Name</label>
+            <input type="text" id="playerX" placeholder="Enter name" value="Player X" onclick="this.select()">
+        </div>
+        <div class="input-group" id="group-o">
+            <label for="playerO">Player O Name</label>
+            <input type="text" id="playerO" placeholder="Enter name" value="Player O" onclick="this.select()">
+        </div>
+        <button class="btn-primary" onclick="startGame()">Start Game</button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="fade-element">
+        <button class="btn-close" onclick="resetGameFull()" title="Exit Game">&times;</button>
+
+        <div class="scoreboard">
+            <div class="player-score score-x active" id="score-box-x">
+                <h3 id="name-display-x">Player X</h3>
+                <span id="score-x">0</span>
+            </div>
+            <div class="player-score score-o" id="score-box-o">
+                <h3 id="name-display-o">Player O</h3>
+                <span id="score-o">0</span>
+            </div>
+        </div>
+
+        <div class="turn-indicator" id="turn-msg">It's Player X's turn</div>
+
+        <div class="game-board" id="board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <button class="btn-restart" onclick="resetGameFull()">Exit Game</button>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        &copy; 2026 Tic-Tac-Toe • ruchis edition
+    </footer>
+
+    <!-- WINNER MODAL -->
+    <div id="result-modal">
+        <div class="modal-content">
+            <h2 class="winner-text" id="winner-message">Player X Wins!</h2>
+            <button class="btn-primary" onclick="nextRound()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let currentPlayer = 'X';
+        let gameActive = true;
+        let gameState = ["", "", "", "", "", "", "", "", ""];
+        let scores = { X: 0, O: 0 };
+        let names = { X: "Player X", O: "Player O" };
+        let isVsComputer = false;
+
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+            [0, 4, 8], [2, 4, 6]             // Diagonals
+        ];
+
+        // Elements
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const cells = document.querySelectorAll('.cell');
+        const turnMsg = document.getElementById('turn-msg');
+        const modal = document.getElementById('result-modal');
+        const winnerMsg = document.getElementById('winner-message');
+        const scoreBoxX = document.getElementById('score-box-x');
+        const scoreBoxO = document.getElementById('score-box-o');
+        const groupO = document.getElementById('group-o');
+        const boardElement = document.getElementById('board');
+
+        // Mode Selection
+        function setMode(mode) {
+            const btnPvP = document.getElementById('btn-pvp');
+            const btnPvC = document.getElementById('btn-pvc');
+            
+            if (mode === 'PvP') {
+                isVsComputer = false;
+                btnPvP.classList.add('active');
+                btnPvC.classList.remove('active');
+                groupO.classList.remove('collapsed'); // Use class for transition
+                groupO.classList.remove('hidden');    // Ensure display is correct
+            } else {
+                isVsComputer = true;
+                btnPvC.classList.add('active');
+                btnPvP.classList.remove('active');
+                groupO.classList.add('collapsed');
+                // Timeout to hide display:none after animation, but for simplicity we rely on max-height/opacity
+            }
+        }
+
+        function startGame() {
+            const nameXInput = document.getElementById('playerX').value.trim();
+            const nameOInput = document.getElementById('playerO').value.trim();
+
+            names.X = nameXInput || "Player X";
+            names.O = isVsComputer ? "Computer" : (nameOInput || "Player O");
+
+            document.getElementById('name-display-x').textContent = names.X;
+            document.getElementById('name-display-o').textContent = names.O;
+
+            // Fade Out Start Screen
+            startScreen.classList.add('fade-out');
+            
+            setTimeout(() => {
+                startScreen.classList.add('hidden');
+                startScreen.classList.remove('fade-out'); // Reset for next time
+                
+                // Fade In Game Screen
+                gameScreen.classList.remove('hidden');
+                // Force reflow
+                void gameScreen.offsetWidth; 
+                gameScreen.style.display = 'flex';
+                gameScreen.style.opacity = '1';
+                
+                updateTurnIndicator();
+            }, 400); // Match CSS transition time
+        }
+
+        function handleCellClick(clickedCellEvent) {
+            const clickedCell = clickedCellEvent.target.closest('.cell'); // Robust targeting
+            const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
+
+            // Prevent interaction if cell taken, game over, or it's Computer's turn
+            if (gameState[clickedCellIndex] !== "" || !gameActive || (isVsComputer && currentPlayer === 'O')) {
+                return;
+            }
+
+            // Haptic Feedback (Mobile)
+            if (navigator.vibrate) navigator.vibrate(15);
+
+            handleCellPlayed(clickedCell, clickedCellIndex);
+            handleResultValidation();
+        }
+
+        function handleCellPlayed(clickedCell, clickedCellIndex) {
+            gameState[clickedCellIndex] = currentPlayer;
+            
+            // Create span for animation
+            const span = document.createElement('span');
+            span.textContent = currentPlayer;
+            
+            clickedCell.innerHTML = ''; // Clear content
+            clickedCell.appendChild(span);
+            
+            clickedCell.classList.add(currentPlayer.toLowerCase());
+        }
+
+        function handleResultValidation() {
+            let roundWon = false;
+            let winningLine = [];
+
+            for (let i = 0; i < winningConditions.length; i++) {
+                const winCondition = winningConditions[i];
+                let a = gameState[winCondition[0]];
+                let b = gameState[winCondition[1]];
+                let c = gameState[winCondition[2]];
+
+                if (a === '' || b === '' || c === '') {
+                    continue;
+                }
+                if (a === b && b === c) {
+                    roundWon = true;
+                    winningLine = winCondition;
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                gameActive = false;
+                scores[currentPlayer]++;
+                updateScoreboard();
+                
+                // Highlight winning cells
+                winningLine.forEach(index => {
+                    document.querySelector(`.cell[data-index='${index}']`).classList.add('winner-highlight');
+                });
+
+                // Short delay before showing modal
+                setTimeout(() => showWinModal(`${names[currentPlayer]} Wins!`), 800);
+                return;
+            }
+
+            let roundDraw = !gameState.includes("");
+            if (roundDraw) {
+                gameActive = false;
+                setTimeout(() => showWinModal("It's a Draw!"), 500);
+                return;
+            }
+
+            switchPlayer();
+        }
+
+        function switchPlayer() {
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            updateTurnIndicator();
+
+            // Trigger Computer Move if applicable
+            if (isVsComputer && currentPlayer === 'O' && gameActive) {
+                boardElement.classList.add('thinking'); // Visual cue
+                turnMsg.textContent = "Computer is thinking...";
+                setTimeout(makeComputerMove, 700); // Slightly longer for "thought" feel
+            } else {
+                boardElement.classList.remove('thinking');
+            }
+        }
+
+        function makeComputerMove() {
+            if (!gameActive) return;
+
+            // AI Logic: 1. Try to Win, 2. Block Opponent, 3. Random
+            let moveIndex = findBestMove('O'); // Try to win
+            if (moveIndex === -1) moveIndex = findBestMove('X'); // Block X
+            
+            // If no immediate win/block, pick random empty cell
+            if (moveIndex === -1) {
+                const available = gameState.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+                if (available.length > 0) {
+                    moveIndex = available[Math.floor(Math.random() * available.length)];
+                }
+            }
+
+            if (moveIndex !== -1) {
+                const cell = document.querySelector(`.cell[data-index='${moveIndex}']`);
+                handleCellPlayed(cell, moveIndex);
+                handleResultValidation();
+            }
+            boardElement.classList.remove('thinking');
+        }
+
+        function findBestMove(player) {
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                const vals = [gameState[a], gameState[b], gameState[c]];
+                const emptyIdxInGroup = vals.indexOf("");
+                const playerCount = vals.filter(v => v === player).length;
+                
+                // If 2 cells are player's and 1 is empty, pick the empty one
+                if (emptyIdxInGroup !== -1 && playerCount === 2) {
+                    return winningConditions[i][emptyIdxInGroup];
+                }
+            }
+            return -1;
+        }
+
+        function updateTurnIndicator() {
+            if (isVsComputer && currentPlayer === 'O') return; // Handled in switchPlayer for text
+
+            turnMsg.textContent = `It's ${names[currentPlayer]}'s turn`;
+            if(currentPlayer === 'X') {
+                scoreBoxX.classList.add('active');
+                scoreBoxO.classList.remove('active');
+            } else {
+                scoreBoxO.classList.add('active');
+                scoreBoxX.classList.remove('active');
+            }
+        }
+
+        function updateScoreboard() {
+            document.getElementById('score-x').textContent = scores.X;
+            document.getElementById('score-o').textContent = scores.O;
+        }
+
+        function showWinModal(message) {
+            winnerMsg.textContent = message;
+            modal.style.display = 'flex';
+            // Force reflow to enable transition
+            void modal.offsetWidth;
+            modal.classList.add('show');
+        }
+
+        function nextRound() {
+            modal.classList.remove('show');
+            setTimeout(() => {
+                modal.style.display = 'none';
+                gameActive = true;
+                currentPlayer = "X";
+                gameState = ["", "", "", "", "", "", "", "", ""];
+                updateTurnIndicator();
+                cells.forEach(cell => {
+                    cell.innerHTML = "";
+                    cell.classList.remove('x', 'o', 'winner-highlight');
+                });
+                boardElement.classList.remove('thinking');
+            }, 300); // Wait for transition
+        }
+
+        function resetGameFull() {
+             // Fade out game screen
+             gameScreen.style.opacity = '0';
+             
+             setTimeout(() => {
+                 gameScreen.classList.add('hidden');
+                 gameScreen.style.display = 'none';
+                 
+                 scores = {X: 0, O: 0};
+                 updateScoreboard();
+                 nextRound(); // Resets internal state
+                 
+                 // Show start screen
+                 startScreen.classList.remove('hidden');
+                 startScreen.style.display = 'block';
+                 // Force reflow
+                 void startScreen.offsetWidth;
+                 startScreen.style.opacity = '1';
+             }, 400);
+        }
+
+        // Event Listeners
+        cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+    </script>
+</body>
+</html>
